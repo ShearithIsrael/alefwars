@@ -1869,7 +1869,7 @@ document.getElementById('hear-btn').addEventListener('click', function(e){
   sayWord(S.word, function(){ b.classList.remove('playing'); });
 });
 (function(){ var _ss3 = showScreen; showScreen = function(id){ _ss3(id); updateHearBtn(); }; })();
-(function(){ var _nr = nextRound; nextRound = function(){ _nr.apply(this, arguments); updateHearBtn(); }; })();
+(function(){ var _nr = nextRound; nextRound = function(){ _nr.apply(this, arguments); updateHearBtn(); _bclearTint(document.getElementById('hero-img')); _bclearTint(document.getElementById('villain-img')); }; })();
 // stop listening whenever the game leaves the battle screen
 (function(){ var _ss = showScreen; showScreen = function(id){ if (id !== 'screen-game') _l5Kill(); _ss(id); }; })();
 // ════════════════════════════════════════
@@ -1953,10 +1953,22 @@ function _bproj(fromEl, toEl, emoji, color, arc){ var fx = _bfx(); if (!fx) retu
     { transform:'translate(calc(-50% + ' + dx * .5 + 'px), calc(-50% + ' + (dy * .5 + mid) + 'px)) scale(1.1) rotate(' + (arc ? 200 : 0) + 'deg)', opacity:1, offset:.5 },
     { transform:'translate(calc(-50% + ' + dx + 'px), calc(-50% + ' + dy + 'px)) scale(1) rotate(' + (arc ? 400 : 0) + 'deg)', opacity:1 }
   ], { duration: arc ? 620 : 420, easing: arc ? 'linear' : 'cubic-bezier(.4,0,.9,.6)' }).then(function(){ p.remove(); }); }
+// make sure a fighter is back to its normal colors (and make Safari repaint it)
+function _bclearTint(img){
+  if (!img) return;
+  try { img.getAnimations().forEach(function(an){ var k = an.effect && an.effect.getKeyframes ? an.effect.getKeyframes() : []; if (k.some(function(f){ return f.filter; })) an.cancel(); }); } catch(e) {}
+  img.style.filter = '';
+  img.style.opacity = '0.999'; requestAnimationFrame(function(){ img.style.opacity = ''; });
+}
 function _btakeHit(wrap, img, dir, big){
-  img.style.filter = 'brightness(3) saturate(0) drop-shadow(0 0 12px #fff)';
-  setTimeout(function(){ img.style.filter = 'sepia(1) saturate(6) hue-rotate(-50deg) brightness(1.1)'; }, 90);
-  setTimeout(function(){ img.style.filter = ''; }, 380);
+  // white flash → red → back to normal, as one animation that removes itself when done
+  // (Safari sometimes kept a red filter set by timers on screen, so the character stayed red)
+  img.style.filter = '';
+  _banim(img, [{ filter:'brightness(3) saturate(0) drop-shadow(0 0 12px #fff)' },
+               { filter:'sepia(1) saturate(6) hue-rotate(-50deg) brightness(1.1)', offset:.25 },
+               { filter:'sepia(1) saturate(6) hue-rotate(-50deg) brightness(1.1)', offset:.7 },
+               { filter:'brightness(1)' }], { duration: 400 });
+  setTimeout(function(){ _bclearTint(img); }, 700);
   var k = (big ? 40 : 22) * dir;
   return _banim(wrap, [{ transform:'translateX(0) rotate(0)' }, { transform:'translateX(' + k + 'px) rotate(' + (dir * 8) + 'deg)', offset:.25 },
     { transform:'translateX(' + k * .7 + 'px) rotate(' + (-dir * 4) + 'deg)', offset:.5 }, { transform:'translateX(' + k * .25 + 'px) rotate(' + (dir * 2) + 'deg)', offset:.75 },
